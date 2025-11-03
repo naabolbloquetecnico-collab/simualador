@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMULADOR DE CABLE</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #1e3c72, #2a5298);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .control-group {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .control-group h3 {
+            margin-top: 0;
+            color: #333;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+        
+        .control-item {
+            margin-bottom: 15px;
+        }
+        
+        .control-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .control-item input, .control-item select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        
+        .control-item input:focus, .control-item select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+        
+        .simulation-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+        }
+        
+        .stop-btn {
+            background: linear-gradient(45deg, #f44336, #d32f2f);
+            color: white;
+        }
+        
+        .reset-btn {
+            background: linear-gradient(45deg, #ff9800, #f57c00);
+            color: white;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+        
+        .progress-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .cable-result {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .cable-result::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .cable-result h3 {
+            margin-top: 0;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+        
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .metric:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-label {
+            font-weight: 500;
+        }
+        
+        .metric-value {
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+        
+        .best-cable {
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+        
+        .best-cable::after {
+            content: '🏆 MEJOR OPCIÓN';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #FFD700;
+            color: #333;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        
+        .charts-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            height: 300px;
+        }
+        
+        .chart-container h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .chart-wrapper {
+            height: 250px;
+            position: relative;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card h4 {
+            margin: 0 0 10px 0;
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .stat-card .value {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin: 0;
+        }
+        
+        .explanation {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .explanation h3 {
+            color: #333;
+            margin-top: 0;
+            font-size: 1.4em;
+        }
+        
+        .explanation p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .formula {
+            background: rgba(255,255,255,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 10px 0;
+            border-left: 4px solid #ff9800;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .simulation-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔌 Simulador de Cable</h1>
+        <p class="subtitle">Análisis probabilístico para determinar el cable de red óptimo</p>
+        
+        <div class="controls">
+            <div class="control-group">
+                <h3>🏢 Condiciones del Entorno</h3>
+                <div class="control-item">
+                    <label for="distance">Distancia (metros):</label>
+                    <input type="number" id="distance" value="50" min="1" max="300">
+                </div>
+                <div class="control-item">
+                    <label for="interference">Nivel de interferencia:</label>
+                    <select id="interference">
+                        <option value="low">Bajo (oficina)</option>
+                        <option value="medium" selected>Medio (industrial)</option>
+                        <option value="high">Alto (fábrica)</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label for="temperature">Temperatura ambiente (°C):</label>
+                    <input type="number" id="temperature" value="25" min="-10" max="60">
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>📊 Parámetros de Simulación</h3>
+                <div class="control-item">
+                    <label for="samples">Muestras por simulación:</label>
+                    <input type="number" id="samples" value="1000" min="100" max="10000">
+                </div>
+                <div class="control-item">
+                    <label for="speed">Velocidad requerida (Mbps):</label>
+                    <input type="number" id="speed" value="1000" min="10" max="10000">
+                </div>
+                <div class="control-item">
+                    <label for="budget">Presupuesto por metro (Bs):</label>
+                    <input type="number" id="budget" value="35" min="7" max="350">
+                </div>
+            </div>
+        </div>
+        
+        <div class="simulation-controls">
+            <button class="start-btn" onclick="startSimulation()">🚀 Iniciar Simulación</button>
+            <button class="stop-btn" onclick="stopSimulation()">⏹️ Detener</button>
+            <button class="reset-btn" onclick="resetSimulation()">🔄 Reiniciar</button>
+        </div>
+        
+        <div class="progress-container">
+            <h3>📈 Progreso de la Simulación</h3>
+            <div id="progress-text">Listo para simular...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="results-section">
+                <h3>🏆 Resultados por Cable</h3>
+                <div id="results">
+                    <!-- Los resultados se generarán aquí -->
+                </div>
+            </div>
+            
+            <div class="charts-section">
+                <div class="chart-container">
+                    <h3>📊 Comparación de Scores</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="scoreChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>💰 Análisis de Costos vs Rendimiento</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-grid" id="statsGrid">
+            <!-- Las estadísticas se generarán aquí -->
+        </div>
+        
+        <div class="chart-container">
+            <h3>✅ Distribución de Tasas de Éxito</h3>
+            <div class="chart-wrapper">
+                <canvas id="successChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="explanation">
+            <h3>🧮 Metodología Monte Carlo</h3>
+            <p><strong>Principio:</strong> Simulamos miles de transmisiones de datos bajo condiciones variables para cada tipo de cable, modelando factores como:</p>
+            <ul>
+                <li><strong>Atenuación:</strong> Pérdida de señal por distancia</li>
+                <li><strong>Interferencia:</strong> Ruido electromagnético del entorno</li>
+                <li><strong>Temperatura:</strong> Efecto en la resistencia del cable</li>
+                <li><strong>Crosstalk:</strong> Interferencia entre pares de cables</li>
+            </ul>
+            
+            <div class="formula">
+                <strong>Modelo de Transmisión:</strong><br>
+                Calidad = f(atenuación, interferencia, temperatura, crosstalk)<br>
+                Score = (éxito_transmisión / total_muestras) × factor_costo
+            </div>
+            
+            <p><strong>Cables Analizados (precios en Bolivianos):</strong></p>
+            <ul>
+                <li><strong>Cat5e:</strong> Económico (~Bs 10.5/m), hasta 1 Gbps, 100m máximo</li>
+                <li><strong>Cat6:</strong> Mejor blindaje (~Bs 17.5/m), hasta 10 Gbps en distancias cortas</li>
+                <li><strong>Cat6a:</strong> Blindaje mejorado (~Bs 28/m), 10 Gbps hasta 100m</li>
+                <li><strong>Cat7:</strong> Blindaje individual (~Bs 42/m), muy alta velocidad</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let isSimulating = false;
+        let simulationInterval;
+        let charts = {};
+        
+        const cableTypes = {
+            'Cat5e': {
+                name: 'Cat5e',
+                maxSpeed: 1000,
+                maxDistance: 100,
+                attenuation: 0.2,
+                shielding: 0.3,
+                costPerMeter: 10.5,
+                color: '#4CAF50'
+            },
+            'Cat6': {
+                name: 'Cat6',
+                maxSpeed: 10000,
+                maxDistance: 55,
+                attenuation: 0.15,
+                shielding: 0.5,
+                costPerMeter: 17.5,
+                color: '#2196F3'
+            },
+            'Cat6a': {
+                name: 'Cat6a',
+                maxSpeed: 10000,
+                maxDistance: 100,
+                attenuation: 0.1,
+                shielding: 0.7,
+                costPerMeter: 28.0,
+                color: '#FF9800'
+            },
+            'Cat7': {
+                name: 'Cat7',
+                maxSpeed: 10000,
+                maxDistance: 100,
+                attenuation: 0.08,
+                shielding: 0.9,
+                costPerMeter: 42.0,
+                color: '#9C27B0'
+            }
+        };
+        
+        function getInterferenceLevel(type) {
+            const levels = {
+                'low': 0.1,
+                'medium': 0.3,
+                'high': 0.6
+            };
+            return levels[type] || 0.3;
+        }
+        
+        function simulateTransmission(cable, distance, interference, temperature, requiredSpeed) {
+            const samples = parseInt(document.getElementById('samples').value);
+            let successfulTransmissions = 0;
+            
+            for (let i = 0; i < samples; i++) {
+                const randomFactor = Math.random();
+                const distanceFactor = Math.exp(-cable.attenuation * distance / 100);
+                const tempFactor = 1 - Math.abs(temperature - 20) * 0.01;
+                const interferenceFactor = 1 - (interference * randomFactor);
+                const shieldingFactor = 1 - (1 - cable.shielding) * interference;
+                const crosstalkFactor = 1 - (randomFactor * 0.1 * (1 - cable.shielding));
+                
+                const transmissionQuality = distanceFactor * tempFactor * interferenceFactor * shieldingFactor * crosstalkFactor;
+                const effectiveSpeed = cable.maxSpeed * transmissionQuality;
+                
+                const speedRequirement = effectiveSpeed >= requiredSpeed * 0.9;
+                const distanceRequirement = distance <= cable.maxDistance;
+                const qualityThreshold = transmissionQuality > 0.5;
+                
+                if (speedRequirement && distanceRequirement && qualityThreshold) {
+                    successfulTransmissions++;
+                }
+            }
+            
+            return successfulTransmissions / samples;
+        }
+        
+        function calculateScore(cable, successRate, distance, budget) {
+            const totalCost = cable.costPerMeter * distance;
+            const costEfficiency = Math.max(0, 1 - totalCost / (budget * distance));
+            const reliabilityScore = successRate;
+            
+            return (reliabilityScore * 0.7 + costEfficiency * 0.3) * 100;
+        }
+        
+        function updateProgress(current, total) {
+            const percentage = (current / total) * 100;
+            document.getElementById('progress-fill').style.width = percentage + '%';
+            document.getElementById('progress-text').textContent = 
+                `Simulando... ${current}/${total} cables (${percentage.toFixed(1)}%)`;
+        }
+        
+        function createCharts(results) {
+            const cables = Object.keys(results);
+            const scores = cables.map(cable => results[cable].score);
+            const successRates = cables.map(cable => results[cable].successRate * 100);
+            const costs = cables.map(cable => results[cable].totalCost);
+            const colors = cables.map(cable => cableTypes[cable].color);
+            
+            // Destruir gráficos existentes
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+            
+            // Gráfico de scores
+            const scoreCtx = document.getElementById('scoreChart').getContext('2d');
+            charts.scoreChart = new Chart(scoreCtx, {
+                type: 'bar',
+                data: {
+                    labels: cables,
+                    datasets: [{
+                        label: 'Score Final',
+                        data: scores,
+                        backgroundColor: colors,
+                        borderColor: colors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Score (0-100)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de costos vs rendimiento
+            const costCtx = document.getElementById('costChart').getContext('2d');
+            charts.costChart = new Chart(costCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Cables',
+                        data: cables.map(cable => ({
+                            x: results[cable].totalCost,
+                            y: results[cable].successRate * 100,
+                            cable: cable
+                        })),
+                        backgroundColor: colors,
+                        borderColor: colors,
+                        pointRadius: 8,
+                        pointHoverRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Costo Total (Bs)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Tasa de Éxito (%)'
+                            },
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const point = context.parsed;
+                                    return `${cables[context.dataIndex]}: Bs ${point.x.toFixed(2)}, ${point.y.toFixed(1)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de distribución de tasas de éxito
+            const successCtx = document.getElementById('successChart').getContext('2d');
+            charts.successChart = new Chart(successCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: cables,
+                    datasets: [{
+                        data: successRates,
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.parsed.toFixed(1)}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function displayStatistics(results) {
+            const statsGrid = document.getElementById('statsGrid');
+            const cables = Object.keys(results);
+            
+            // Calcular estadísticas
+            const avgScore = cables.reduce((sum, cable) => sum + results[cable].score, 0) / cables.length;
+            const avgSuccessRate = cables.reduce((sum, cable) => sum + results[cable].successRate, 0) / cables.length;
+            const avgCost = cables.reduce((sum, cable) => sum + results[cable].totalCost, 0) / cables.length;
+            const bestCable = cables.reduce((best, cable) => 
+                results[cable].score > results[best].score ? cable : best
+            );
+            const cheapestCable = cables.reduce((cheapest, cable) => 
+                results[cable].totalCost < results[cheapest].totalCost ? cable : cheapest
+            );
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <h4>Score Promedio</h4>
+                    <p class="value">${avgScore.toFixed(1)}</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Éxito Promedio</h4>
+                    <p class="value">${(avgSuccessRate * 100).toFixed(1)}%</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Costo Promedio</h4>
+                    <p class="value">Bs ${avgCost.toFixed(2)}</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Mejor Opción</h4>
+                    <p class="value">${bestCable}</p>
+                </div>
+                <div class="stat-card">
+                    <h4>Más Económico</h4>
+                    <p class="value">${cheapestCable}</p>
+                </div>
+            `;
+        }
+        
+        function displayResults(results) {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '';
+            
+            const sortedResults = Object.entries(results).sort((a, b) => b[1].score - a[1].score);
+            const bestCable = sortedResults[0][0];
+            
+            sortedResults.forEach(([cableType, data]) => {
+                const isBest = cableType === bestCable;
+                const cable = cableTypes[cableType];
+                
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `cable-result ${isBest ? 'best-cable' : ''}`;
+                resultDiv.style.background = `linear-gradient(135deg, ${cable.color}CC, ${cable.color}99)`;
+                
+                resultDiv.innerHTML = `
+                    <h3>${cable.name}</h3>
+                    <div class="metric">
+                        <span class="metric-label">Tasa de éxito:</span>
+                        <span class="metric-value">${(data.successRate * 100).toFixed(1)}%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Velocidad máx:</span>
+                        <span class="metric-value">${cable.maxSpeed} Mbps</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Distancia máx:</span>
+                        <span class="metric-value">${cable.maxDistance} m</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Costo total:</span>
+                        <span class="metric-value">Bs ${data.totalCost.toFixed(2)}</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Score final:</span>
+                        <span class="metric-value">${data.score.toFixed(1)}/100</span>
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(resultDiv);
+            });
+            
+            // Crear gráficos y estadísticas
+            createCharts(results);
+            displayStatistics(results);
+        }
+        
+        function startSimulation() {
+            if (isSimulating) return;
+            
+            isSimulating = true;
+            const distance = parseInt(document.getElementById('distance').value);
+            const interference = getInterferenceLevel(document.getElementById('interference').value);
+            const temperature = parseInt(document.getElementById('temperature').value);
+            const requiredSpeed = parseInt(document.getElementById('speed').value);
+            const budget = parseFloat(document.getElementById('budget').value);
+            
+            const results = {};
+            const cableNames = Object.keys(cableTypes);
+            let currentCable = 0;
+            
+            function simulateNext() {
+                if (currentCable >= cableNames.length) {
+                    isSimulating = false;
+                    document.getElementById('progress-text').textContent = 'Simulación completada!';
+                    displayResults(results);
+                    return;
+                }
+                
+                const cableName = cableNames[currentCable];
+                const cable = cableTypes[cableName];
+                
+                updateProgress(currentCable, cableNames.length);
+                
+                setTimeout(() => {
+                    const successRate = simulateTransmission(cable, distance, interference, temperature, requiredSpeed);
+                    const totalCost = cable.costPerMeter * distance;
+                    const score = calculateScore(cable, successRate, distance, budget);
+                    
+                    results[cableName] = {
+                        successRate,
+                        totalCost,
+                        score
+                    };
+                    
+                    currentCable++;
+                    simulateNext();
+                }, 100);
+            }
+            
+            simulateNext();
+        }
+        
+        function stopSimulation() {
+            isSimulating = false;
+            document.getElementById('progress-text').textContent = 'Simulación detenida.';
+        }
+        
+        function resetSimulation() {
+            stopSimulation();
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('statsGrid').innerHTML = '';
+            document.getElementById('progress-fill').style.width = '0%';
+            document.getElementById('progress-text').textContent = 'Listo para simular...';
+            
+            // Destruir gráficos existentes
+            Object.values(charts).forEach(chart => {
+                if (chart) chart.destroy();
+            });
+            charts = {};
+        }
+        
+        // Inicialización
+        resetSimulation();
+    </script>
+</body>
+</html>
